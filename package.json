@@ -1,7 +1,16 @@
 {
-  "name":"flyrank-crud-api",
-  "version":"1.0.0",
-  "scripts":{"start":"node index.js","dev":"nodemon index.js"},
-  "dependencies":{"express":"^4.19.2","swagger-ui-express":"^5.0.1"},
-  "devDependencies":{"nodemon":"^3.1.0"}
+  "name": "flyrank-crud-api",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.2",
+    "express": "^4.19.2",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
 }
