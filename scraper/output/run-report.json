@@ -1,0 +1,12 @@
+{
+  "started_at": "2026-08-22T06:46:19.972Z",
+  "finished_at": "2026-08-22T06:46:22.212Z",
+  "duration_ms": 2240,
+  "catalogue_pages": 3,
+  "detail_pages": 60,
+  "pages_fetched": 0,
+  "cache_hits": 63,
+  "valid_records": 60,
+  "invalid_records": 0,
+  "failed_pages": 0
+}
