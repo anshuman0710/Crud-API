@@ -2,6 +2,9 @@ const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 
 const taskRoutes = require("./routes/taskroutes");
+const authRoutes = require("./routes/authRoutes");
+const publicRoutes = require("./routes/publicRoutes");
+const protectedRoutes = require("./routes/protectedRoutes");
 const swaggerDocument = require("./swagger/swagger.json");
 const { initializeDatabase } = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
@@ -23,6 +26,9 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/tasks", taskRoutes);
+app.use("/auth", authRoutes);
+app.use("/public", publicRoutes);
+app.use("/protected", protectedRoutes);
 
 app.use(
     "/api-docs",
@@ -32,7 +38,7 @@ app.use(
 
 app.use(errorHandler);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 const startServer = async () => {
     try {

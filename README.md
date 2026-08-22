@@ -1,117 +1,124 @@
 # FlyRank Task CRUD API
 
-Simple Task CRUD API for the FlyRank backend internship. The project uses Node.js and Express, stores data in PostgreSQL, and supports containerized execution with Docker Compose.
+Backend API built for the FlyRank internship. The project provides task CRUD operations, PostgreSQL persistence, Dockerized runtime, and Supabase authentication with JWT-protected routes.
+
+## Features
+
+- Task CRUD API
+- PostgreSQL database
+- Docker and Docker Compose support
+- Supabase Authentication
+- JWT verification middleware
+- Public and protected routes
+- Swagger API documentation
 
 ## Tech Stack
 
 - Node.js
 - Express
 - PostgreSQL
+- Supabase Auth
 - Docker and Docker Compose
 - Swagger UI
 
 ## Prerequisites
 
-- Node.js 18+ (recommended: 20+)
+- Node.js 18+ (recommended 20+)
 - npm
-- Docker Desktop (or Docker Engine + Compose)
+- Docker Desktop (optional, for containerized run)
+- Supabase project
 
-## Local Setup (Without Docker)
+## Setup
 
-1. Install dependencies:
+1. Clone repository.
+2. Install dependencies:
 
-	```bash
-	npm install
-	```
+   npm install
 
-2. Create your environment file from the example:
+3. Create a Supabase project.
+4. From Supabase project settings, copy:
+   - Project URL
+   - anon public key
+5. Create environment file from template:
 
-	```bash
-	cp .env.example .env
-	```
+   On Linux/macOS:
+   cp .env.example .env
 
-	On Windows PowerShell:
+   On Windows PowerShell:
+   Copy-Item .env.example .env
 
-	```powershell
-	Copy-Item .env.example .env
-	```
+6. Fill values in .env:
 
-3. Ensure PostgreSQL is running locally and `.env` contains:
+   DATABASE_URL=postgres://postgres:dev@localhost:5432/tasks
+   SUPABASE_URL=your_supabase_project_url
+   SUPABASE_KEY=your_supabase_anon_key
+   PORT=3000
 
-	```env
-	DATABASE_URL=postgres://postgres:dev@localhost:5432/tasks
-	```
+7. Run application:
 
-4. Start the API:
+   npm start
 
-	```bash
-	npm start
-	```
+## Docker Run
 
-5. Open Swagger:
+Run both Node.js app and PostgreSQL with one command:
 
-	`http://localhost:3000/api-docs`
-
-## Run With Docker Compose
-
-From the project root, run:
-
-```bash
 docker compose up --build
-```
 
-This starts:
+PostgreSQL data persists using the named Docker volume postgres_data.
 
-- `db`: PostgreSQL database
-- `app`: Node.js API
+## Core Endpoints
 
-The API service uses `DATABASE_URL=postgres://postgres:dev@db:5432/tasks`, where `db` is the Docker Compose service hostname.
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | / | Welcome message |
+| GET | /health | Health check |
+| GET | /tasks | List tasks |
+| GET | /tasks/:id | Get task by id |
+| POST | /tasks | Create task |
+| PUT | /tasks/:id | Update task |
+| DELETE | /tasks/:id | Delete task |
 
-## API Endpoints
+## Authentication Endpoints
 
-| Method | Endpoint      | Behavior |
-|--------|---------------|----------|
-| GET    | `/`           | Welcome message |
-| GET    | `/health`     | 200 status check |
-| GET    | `/tasks`      | 200 list of tasks |
-| GET    | `/tasks/:id`  | 200 task or 404 |
-| POST   | `/tasks`      | 201 created, 400 invalid/missing title |
-| PUT    | `/tasks/:id`  | 200 updated, 400 invalid body, 404 if missing |
-| DELETE | `/tasks/:id`  | 204 empty body, 404 if missing |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /auth/signup | Register user with Supabase |
+| POST | /auth/login | Login and get access token |
+| POST | /auth/logout | Logout current user (protected) |
+| GET | /public/info | Public route |
+| GET | /protected/profile | Protected user profile |
+| GET | /protected/dashboard | Protected dashboard |
 
-## Example POST Request
+## Authorization Header
 
-```bash
-curl -X POST http://localhost:3000/tasks \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Read PostgreSQL docs","done":false}'
-```
+Use this header for protected routes:
 
-## Database Initialization
+Authorization: Bearer <access_token>
 
-On startup, the app:
+## Authentication Notes
 
-1. Connects to PostgreSQL
-2. Creates the `tasks` table if it does not exist
-3. Seeds exactly three default tasks only when the table is empty:
-	- Learn Node.js
-	- Build CRUD API
-	- Submit Assignment
-
-## Data Persistence
-
-Docker Compose uses a named volume (`postgres_data`) for PostgreSQL storage, so task data persists across container restarts.
+- Passwords are managed by Supabase Auth.
+- This API does not store passwords in PostgreSQL.
+- Supabase issues JWT access tokens.
+- Reusable middleware verifies token validity before protected routes run.
 
 ## Swagger
 
-- Swagger UI: `http://localhost:3000/api-docs`
+Swagger UI is available at:
 
-## Useful Docker Commands
+http://localhost:3000/api-docs
 
-```bash
+In Swagger:
+1. Call signup or login.
+2. Copy access_token.
+3. Click Authorize.
+4. Paste the token value for bearer auth.
+5. Call protected routes.
+
+## Useful Commands
+
 docker compose up --build
 docker compose down
 docker compose down -v
 docker compose ps
 docker compose logs
-```
