@@ -3,6 +3,8 @@ const swaggerUi = require("swagger-ui-express");
 
 const taskRoutes = require("./routes/taskroutes");
 const swaggerDocument = require("./swagger/swagger.json");
+const { initializeDatabase } = require("./config/db");
+const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
 
@@ -28,8 +30,21 @@ app.use(
     swaggerUi.setup(swaggerDocument)
 );
 
+app.use(errorHandler);
+
 const PORT = 3000;
 
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+    try {
+        await initializeDatabase();
+
+        app.listen(PORT, () => {
+            console.log(`Server running on http://localhost:${PORT}`);
+        });
+    } catch (error) {
+        console.error("Failed to start application:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();

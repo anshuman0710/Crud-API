@@ -3,7 +3,7 @@
   "info": {
     "title": "FlyRank Task API",
     "version": "1.0.0",
-    "description": "Task CRUD API using Express and SQLite"
+    "description": "Task CRUD API using Express and PostgreSQL"
   },
   "servers": [
     {

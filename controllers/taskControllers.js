@@ -1,29 +1,28 @@
-const db = require("../config/db");
+const { pool } = require("../config/db");
 
 // GET /tasks
-const getTasks = (req, res) => {
+const getTasks = async (req, res, next) => {
     try {
-        const tasks = db.prepare("SELECT * FROM tasks").all();
-
-        const result = tasks.map(task => ({
-            ...task,
-            done: Boolean(task.done)
-        }));
-
-        res.status(200).json(result);
+        const result = await pool.query("SELECT * FROM tasks ORDER BY id;");
+        res.status(200).json(result.rows);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };
 
 // GET /tasks/:id
-const getTask = (req, res) => {
+const getTask = async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
-        const task = db
-            .prepare("SELECT * FROM tasks WHERE id = ?")
-            .get(id);
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(404).json({
+                error: "Task not found"
+            });
+        }
+
+        const result = await pool.query("SELECT * FROM tasks WHERE id = $1;", [id]);
+        const task = result.rows[0];
 
         if (!task) {
             return res.status(404).json({
@@ -31,50 +30,45 @@ const getTask = (req, res) => {
             });
         }
 
-        task.done = Boolean(task.done);
-
         res.status(200).json(task);
 
     } catch (err) {
-        res.status(500).json({
-            error: err.message
-        });
+        next(err);
     }
 };
 
 // POST /tasks
-const createTask = (req, res) => {
+const createTask = async (req, res, next) => {
     try {
 
-        const { title } = req.body;
+        const { title, done } = req.body;
 
-        if (!title || title.trim() === "") {
+        if (typeof title !== "string" || title.trim() === "") {
             return res.status(400).json({
                 error: "Title is required"
             });
         }
 
-        const info = db.prepare(
-            "INSERT INTO tasks(title,done) VALUES(?,?)"
-        ).run(title.trim(), 0);
+        const taskDone = typeof done === "boolean" ? done : false;
 
-        const task = db.prepare(
-            "SELECT * FROM tasks WHERE id=?"
-        ).get(info.lastInsertRowid);
+        const result = await pool.query(
+            `INSERT INTO tasks (title, done)
+             VALUES ($1, $2)
+             RETURNING *;`,
+            [title.trim(), taskDone]
+        );
 
-        task.done = Boolean(task.done);
+        const task = result.rows[0];
 
         res.status(201).json(task);
 
     } catch (err) {
-        res.status(500).json({
-            error: err.message
-        });
+        next(err);
     }
 };
 
 // PUT /tasks/:id
-const updateTask = (req, res) => {
+const updateTask = async (req, res, next) => {
 
     try {
 
@@ -82,8 +76,14 @@ const updateTask = (req, res) => {
 
         const { title, done } = req.body;
 
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(404).json({
+                error: "Task not found"
+            });
+        }
+
         if (
-            !title ||
+            typeof title !== "string" ||
             title.trim() === "" ||
             typeof done !== "boolean"
         ) {
@@ -92,54 +92,57 @@ const updateTask = (req, res) => {
             });
         }
 
-        const old = db.prepare(
-            "SELECT * FROM tasks WHERE id=?"
-        ).get(id);
+        const result = await pool.query(
+            `UPDATE tasks
+             SET title = $1, done = $2
+             WHERE id = $3
+             RETURNING *;`,
+            [
+                title.trim(),
+                done,
+                id
+            ]
+        );
 
-        if (!old) {
+        const updated = result.rows[0];
+
+        if (!updated) {
             return res.status(404).json({
                 error: "Task not found"
             });
         }
 
-        db.prepare(
-            `UPDATE tasks
-             SET title=?,done=?
-             WHERE id=?`
-        ).run(
-            title.trim(),
-            done ? 1 : 0,
-            id
-        );
-
-        const updated = db.prepare(
-            "SELECT * FROM tasks WHERE id=?"
-        ).get(id);
-
-        updated.done = Boolean(updated.done);
-
         res.status(200).json(updated);
 
     } catch (err) {
 
-        res.status(500).json({
-            error: err.message
-        });
+        next(err);
 
     }
 
 };
 
 // DELETE /tasks/:id
-const deleteTask = (req, res) => {
+const deleteTask = async (req, res, next) => {
 
     try {
 
         const id = Number(req.params.id);
 
-        const task = db.prepare(
-            "SELECT * FROM tasks WHERE id=?"
-        ).get(id);
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(404).json({
+                error: "Task not found"
+            });
+        }
+
+        const result = await pool.query(
+            `DELETE FROM tasks
+             WHERE id = $1
+             RETURNING *;`,
+            [id]
+        );
+
+        const task = result.rows[0];
 
         if (!task) {
             return res.status(404).json({
@@ -147,17 +150,11 @@ const deleteTask = (req, res) => {
             });
         }
 
-        db.prepare(
-            "DELETE FROM tasks WHERE id=?"
-        ).run(id);
-
         res.sendStatus(204);
 
     } catch (err) {
 
-        res.status(500).json({
-            error: err.message
-        });
+        next(err);
 
     }
 
